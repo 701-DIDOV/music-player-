@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ultimate Music Player</title>
+    <style>
+        :root {
+            --primary: #00dbde;
+            --secondary: #fc00ff;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background: #050505;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+            color: white;
+            margin: 0;
+        }
+
+        .player-card {
+            width: 400px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            padding: 30px;
+            border-radius: 35px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.8);
+            text-align: center;
+        }
+
+        /* Qo'shiq yuklash tugmasi */
+        .upload-btn {
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: white;
+            cursor: pointer;
+            margin-bottom: 20px;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        .cover-img {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            border: 4px solid var(--primary);
+            object-fit: cover;
+            animation: rotate 12s linear infinite;
+            animation-play-state: paused;
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin: 20px 0 10px;
+            cursor: pointer;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: var(--primary);
+            border-radius: 10px;
+        }
+
+        /* Ovozni sozlash (Volume) */
+        .volume-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        input[type="range"] {
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .main-btn {
+            width: 60px;
+            height: 60px;
+            background: white;
+            color: black;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .side-btn {
+            font-size: 25px;
+            cursor: pointer;
+            color: white;
+            background: none;
+            border: none;
+        }
+
+        #file-input {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="player-card">
+        <label for="file-input" class="upload-btn">📁 Qo'shiq yuklash</label>
+        <input type="file" id="file-input" accept="audio/*">
+
+        <img src="https://picsum.photos/200" class="cover-img" id="cover">
+
+        <h2 id="title">Musiqa tanlang</h2>
+        <p id="artist" style="opacity: 0.6;">Sizning faylingiz</p>
+
+        <div class="progress-container" id="progress-root">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 12px;">
+            <span id="cur-time">0:00</span>
+            <span id="dur-time">0:00</span>
+        </div>
+
+        <div class="controls">
+            <button class="side-btn" id="prev">⏮</button>
+            <div class="main-btn" id="play-pause">▶</div>
+            <button class="side-btn" id="next">⏭</button>
+        </div>
+
+        <div class="volume-container">
+            <span>🔈</span>
+            <input type="range" id="volume-slider" min="0" max="1" step="0.1" value="0.5">
+            <span>🔊</span>
+        </div>
+    </div>
+
+    <script>
+        const audio = new Audio();
+        const fileInput = document.getElementById('file-input');
+        const playBtn = document.getElementById('play-pause');
+        const progressBar = document.getElementById('progress-bar');
+        const progressRoot = document.getElementById('progress-root');
+        const volumeSlider = document.getElementById('volume-slider');
+        const cover = document.getElementById('cover');
+
+        let isPlaying = false;
+
+        // 1. Fayl yuklash funksiyasi
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                audio.src = url;
+                document.getElementById('title').innerText = file.name.replace(/\.[^/.]+$/, "");
+                playMusic();
+            }
+        };
+
+        // 2. Play/Pause funksiyasi
+        function playMusic() {
+            isPlaying = true;
+            audio.play();
+            playBtn.innerText = '⏸';
+            cover.style.animationPlayState = 'running';
+        }
+
+        function pauseMusic() {
+            isPlaying = false;
+            audio.pause();
+            playBtn.innerText = '▶';
+            cover.style.animationPlayState = 'paused';
+        }
+
+        playBtn.onclick = () => isPlaying ? pauseMusic() : playMusic();
+
+        // 3. Ovozni sozlash (Past-baland qilish)
+        volumeSlider.oninput = (e) => {
+            audio.volume = e.target.value;
+        };
+
+        // 4. Progress bar yangilanishi
+        audio.ontimeupdate = () => {
+            const { duration, currentTime } = audio;
+            const progressPercent = (currentTime / duration) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // Vaqtni hisoblash
+            let curM = Math.floor(currentTime / 60);
+            let curS = Math.floor(currentTime % 60);
+            document.getElementById('cur-time').innerText = `${curM}:${curS < 10 ? '0' + curS : curS}`;
+
+            if (duration) {
+                let durM = Math.floor(duration / 60);
+                let durS = Math.floor(duration % 60);
+                document.getElementById('dur-time').innerText = `${durM}:${durS < 10 ? '0' + durS : durS}`;
+            }
+        };
+
+        // 5. Progressni qo'lda surish
+        progressRoot.onclick = (e) => {
+            const width = progressRoot.clientWidth;
+            const clickX = e.offsetX;
+            audio.currentTime = (clickX / width) * audio.duration;
+        };
+
+        // Ovoz balandligini o'rta holatda boshlash
+        audio.volume = 0.5;
+    </script>
+
+</body>
+
+</html>
